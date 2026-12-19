@@ -7,6 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Language: Bash](https://img.shields.io/badge/Language-Bash-4EAA25.svg)](https://www.gnu.org/software/bash/)
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-FCC624.svg)](https://ubuntu.com/)
+[![Version: 1.1](https://img.shields.io/badge/Version-1.1-blue.svg)](CHANGES.md)
 
 ## Table of Contents
 
@@ -22,6 +23,7 @@
 - [Project Structure](#project-structure)
 - [Security](#security)
 - [Documentation](#documentation)
+- [Release Notes](#release-notes)
 - [Limitations](#limitations)
 - [Future Enhancements](#future-enhancements)
 - [Reference](#reference)
@@ -37,10 +39,13 @@ UniManage OS manages academic records through a secure, role-based command-line 
 
 - Secure administrator setup on first launch
 - Student and teacher account management
+- Student deactivation also disables the associated login account
 - Department, course, and examination management
-- Teacher assignment and student enrollment
+- Validated teacher assignments and student enrollments
 - Academic report generation
-- Backup creation and restoration
+- Background report status and stop controls
+- Backup creation and secure restoration
+- Restricted student-list export
 - Password changes and activity logging
 
 ### Teacher
@@ -50,6 +55,7 @@ UniManage OS manages academic records through a secure, role-based command-line 
 - Enter and update examination marks
 - View course and academic reports
 - Change account password
+- Marks are accepted only for assigned courses, valid examinations, and enrolled students
 
 ### Student
 
@@ -208,7 +214,7 @@ Run ShellCheck when available:
 shellcheck main.sh install.sh src/*.sh tests/*.sh
 ```
 
-The test suite runs the real scripts in a throwaway copy of the project, including `main.sh` driven by piped input, so it never touches your data.
+The release 1.1 test suite runs 67 checks against the real scripts in a throwaway copy of the project, including `main.sh` driven by piped input, so it never touches your data. It covers setup and login, password handling, lockouts, role workflows, reports, backups, restore validation, and concurrent writes.
 
 Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavior.
 
@@ -220,6 +226,7 @@ Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavi
 ├── install.sh
 ├── README.md
 ├── LICENSE
+├── CHANGES.md
 ├── config/
 │   └── app.conf
 ├── src/
@@ -251,14 +258,20 @@ Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavi
 - Accounts are locked for 15 minutes after 3 failed logins
 - Students and teachers must replace their initial password at first login
 - Backup restore only accepts archives that contain the application's own data, logs and config paths
+- Restore archives are rejected if they contain `..`, absolute paths, directory components, or paths outside `data/`, `logs/`, and `config/app.conf`
+- Restore requires administrator confirmation before files are changed
+- Exported reports and sensitive user data use mode `600`
 - Sensitive CSV and log files use mode `600`
 - Application directories use restricted permissions
 - Failed login attempts are tracked and accounts can be locked
+- Failed-login counters reset after a lockout expires
 - Password input is not echoed
 - CSV fields reject commas and line breaks
+- Password fields accept commas
 - User and role checks guard role-specific operations
 - Destructive actions require confirmation
 - Password values are never written to application logs
+- Shared attendance, enrollment, ID generation, and mark operations are serialized with `flock`
 
 PBKDF2 is implemented with `openssl kdf`. A production deployment should still prefer a dedicated password KDF such as Argon2 or bcrypt, and should avoid a per-login `openssl` process argument exposure on shared machines.
 
@@ -268,6 +281,10 @@ PBKDF2 is implemented with `openssl kdf`. A production deployment should still p
 - [Operating System Concepts](docs/os_concepts.md)
 - [Installation](docs/installation.md)
 - [Viva Questions](docs/viva_questions.md)
+
+## Release Notes
+
+See [CHANGES.md](CHANGES.md) for the complete UniManage OS 1.1 release notes, including security fixes, race-condition fixes, validation improvements, and testing updates.
 
 ## Limitations
 
