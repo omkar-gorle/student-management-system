@@ -99,6 +99,7 @@ Detailed explanations are available in [OS Concepts](docs/os_concepts.md).
 
 - Ubuntu or another Linux distribution
 - Bash 4 or later
+- OpenSSL 3 (`openssl kdf`) for password hashing
 - Standard GNU utilities:
   - `awk`
   - `grep`
@@ -127,7 +128,7 @@ Install required packages on Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install bash coreutils grep sed gawk tar util-linux procps
+sudo apt install bash coreutils grep sed gawk tar util-linux procps openssl
 ```
 
 Run the installer:
@@ -207,6 +208,8 @@ Run ShellCheck when available:
 shellcheck main.sh install.sh src/*.sh tests/*.sh
 ```
 
+The test suite runs the real scripts in a throwaway copy of the project, including `main.sh` driven by piped input, so it never touches your data.
+
 Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavior.
 
 ## Project Structure
@@ -243,7 +246,11 @@ Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavi
 
 ## Security
 
-- Passwords are stored as SHA-256 hashes
+- Passwords are stored as salted PBKDF2-SHA256 hashes (200,000 iterations, a random salt per password)
+- Existing SHA-256 password hashes still work and are upgraded automatically at the next login
+- Accounts are locked for 15 minutes after 3 failed logins
+- Students and teachers must replace their initial password at first login
+- Backup restore only accepts archives that contain the application's own data, logs and config paths
 - Sensitive CSV and log files use mode `600`
 - Application directories use restricted permissions
 - Failed login attempts are tracked and accounts can be locked
@@ -253,7 +260,7 @@ Validation should be performed in Ubuntu or WSL to confirm Linux-specific behavi
 - Destructive actions require confirmation
 - Password values are never written to application logs
 
-SHA-256 is used for demonstration purposes. A production deployment should use a password KDF such as Argon2, bcrypt, or scrypt.
+PBKDF2 is implemented with `openssl kdf`. A production deployment should still prefer a dedicated password KDF such as Argon2 or bcrypt, and should avoid a per-login `openssl` process argument exposure on shared machines.
 
 ## Documentation
 
@@ -265,18 +272,19 @@ SHA-256 is used for demonstration purposes. A production deployment should use a
 ## Limitations
 
 - CSV storage is suitable for learning and small deployments, not high-volume production data
-- Passwords use SHA-256 without per-password salts
+- Password hashing is done by an `openssl` child process, so the password can be briefly visible in the process list on shared machines
 - CSV values must not contain commas
 - Concurrent processes are coordinated by application locking
 - ShellCheck and Linux test execution require a Linux environment
 
 ## Future Enhancements
 
-- Replace demo password hashing with Argon2 or bcrypt
+- Replace PBKDF2 (via openssl) with Argon2 or bcrypt
 - Add per-record audit history
 - Add department and user management dashboards
 - Add report formats such as PDF or HTML
 - Add cron examples and systemd integration
+- Enforce teacher access to students in the teacher report view
 - Expand automated integration coverage
 
 ## Reference

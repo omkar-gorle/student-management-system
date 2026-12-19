@@ -4,7 +4,12 @@ set -e
 PROJECT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$PROJECT_ROOT"
 
-chmod 700 main.sh install.sh src/*.sh
+if ! command -v openssl >/dev/null 2>&1; then
+    echo "openssl is required. Install it with: sudo apt install openssl" >&2
+    exit 1
+fi
+
+chmod 700 main.sh install.sh src/*.sh tests/*.sh
 mkdir -p data logs backups reports
 chmod 700 data logs backups reports
 touch data/users.csv data/students.csv data/teachers.csv data/departments.csv data/courses.csv data/enrollments.csv data/attendance.csv data/examinations.csv data/results.csv
